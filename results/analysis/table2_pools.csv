@@ -1,0 +1,6 @@
+"model","C_active","C_slow","C_passive","Hg_active","Hg_slow","Hg_passive","C_soil","Hg_soil","Hg_change_since_1901_1910_pct"
+"ORCHIDEE-Hg",0.2113,5.214,7.743,0.05867,1.811,5.091,13.17,6.961,3.938
+"CENTURY-Hg, ORCHIDEE setting, leaching 1",0.3026,6.66,7.957,0.1686,4.951,17.51,14.92,22.63,1.243
+"CENTURY-Hg, CENTURY setting, leaching 1",0.1873,2.136,0.9337,0.07694,0.8403,0.8059,3.257,1.723,18.44
+"CENTURY-Hg, ORCHIDEE setting, leaching 3",0.2862,6.514,6.599,0.06129,1.871,5.393,13.4,7.325,3.552
+"CENTURY-Hg, CENTURY setting, leaching 3",0.1662,2.02,0.7693,0.02958,0.3668,0.2855,2.955,0.6819,35.23

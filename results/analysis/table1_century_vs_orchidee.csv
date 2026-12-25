@@ -1,0 +1,9 @@
+"setting","leaching","variable","mean","bias_pct","rmse","rank_correlation","rank_p_value","cells_within_factor_2"
+"ORCHIDEE",1,"soil Hg, mg m-2",22.63,225,16.79,0.3242,0.2799,0
+"CENTURY",1,"soil Hg, mg m-2",1.723,-75.25,5.485,0.2418,0.4262,1
+"ORCHIDEE",3,"soil Hg, mg m-2",7.325,5.233,2.167,0.6429,0.01779,12
+"CENTURY",3,"soil Hg, mg m-2",0.6819,-90.2,6.477,0.4176,0.1557,0
+"ORCHIDEE",1,"soil C, kg m-2",14.92,13.3,4.5,0.8077,0.0008392,13
+"CENTURY",1,"soil C, kg m-2",3.257,-75.26,11.07,0.2802,0.3538,0
+"ORCHIDEE",3,"soil C, kg m-2",13.4,1.761,4.56,0.6429,0.01779,12
+"CENTURY",3,"soil C, kg m-2",2.955,-77.56,11.36,0.2747,0.3637,0
