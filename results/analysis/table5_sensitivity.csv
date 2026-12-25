@@ -1,0 +1,71 @@
+"origin","test","change","setting","leaching","C_soil_pct","Hg_soil_pct","CO2_pct","Hg_air_litter_pct","Hg_air_soil_pct","Hg_leached_pct"
+"request","Litter C","+20 %","ORCHIDEE",1,20,0,20,0,0,0
+"request","Litter C","-20 %","ORCHIDEE",1,-20,0,-20,0,0,0
+"request","Litter Hg","+20 %","ORCHIDEE",1,0,12.03,0,20,12.37,12.62
+"request","Litter Hg","-20 %","ORCHIDEE",1,0,-12.03,0,-20,-12.37,-12.62
+"request","Hg deposition","+20 %","ORCHIDEE",1,0,7.97,0,0,7.63,7.38
+"request","Hg deposition","-20 %","ORCHIDEE",1,0,-7.97,0,0,-7.63,-7.38
+"request","Air temperature","+2 degC","ORCHIDEE",1,-12.71,-12.72,0.15,0.55,0.71,0.72
+"request","Air temperature","-2 degC","ORCHIDEE",1,14.59,14.61,-0.15,-0.59,-0.63,-0.62
+"request","Rain","+20 %","ORCHIDEE",1,0,0,0,0,0,0
+"request","Rain","-20 %","ORCHIDEE",1,0,0,0,0,0,0
+"request","Runoff + drainage","+20 %","ORCHIDEE",1,-0.11,-2.71,-0.02,0,-2.45,15.39
+"request","Runoff + drainage","-20 %","ORCHIDEE",1,0.11,2.97,0.02,0,2.7,-16.92
+"request","Litter in autumn","Sep-Nov","ORCHIDEE",1,-0.01,0,-0.07,-0.02,-0.01,0
+"request","Seasonal Hg deposition","GEOS-Chem","ORCHIDEE",1,0,0,0,0,0,-0.01
+"request","Relative soil moisture","option","ORCHIDEE",1,-72.64,-72.36,0.97,2.15,9.22,5.01
+"initiative","Soil water content","+20 %","ORCHIDEE",1,-15.82,-16.31,1.26,1.21,4.08,4.62
+"initiative","Soil water content","-20 %","ORCHIDEE",1,5.98,6.5,-0.83,-0.46,-2.72,-6.74
+"initiative","Emission factor fd_min","0.053","ORCHIDEE",1,0,-22.06,0,0,6.16,-20.4
+"request","Litter C","+20 %","CENTURY",1,20,0,20,0,0,0
+"request","Litter C","-20 %","CENTURY",1,-20,0,-20,0,0,0
+"request","Litter Hg","+20 %","CENTURY",1,0,11.96,0,20,12.56,12.42
+"request","Litter Hg","-20 %","CENTURY",1,0,-11.96,0,-20,-12.56,-12.42
+"request","Hg deposition","+20 %","CENTURY",1,0,8.04,0,0,7.44,7.58
+"request","Hg deposition","-20 %","CENTURY",1,0,-8.04,0,0,-7.44,-7.58
+"request","Air temperature","+2 degC","CENTURY",1,-11.4,-10.09,-0.16,-0.2,1.72,3.78
+"request","Air temperature","-2 degC","CENTURY",1,14.65,12.86,0.17,0.25,-1.88,-3.69
+"request","Rain","+20 %","CENTURY",1,-0.99,-1.04,-0.15,-0.06,-0.3,-0.57
+"request","Rain","-20 %","CENTURY",1,1.73,1.77,0.21,0.1,0.38,0.85
+"request","Runoff + drainage","+20 %","CENTURY",1,-0.07,-1.62,-0.03,0,-1.39,16.75
+"request","Runoff + drainage","-20 %","CENTURY",1,0.07,1.74,0.03,0,1.49,-17.95
+"request","Litter in autumn","Sep-Nov","CENTURY",1,0.05,-0.02,-0.08,0,-0.03,-0.03
+"request","Seasonal Hg deposition","GEOS-Chem","CENTURY",1,0,0,0,0,0,-0.02
+"initiative","Soil water content","+20 %","CENTURY",1,-1.18,-1.23,-0.17,-0.06,-0.35,-0.71
+"initiative","Soil water content","-20 %","CENTURY",1,1.98,2.03,0.28,0.1,0.55,1.1
+"initiative","Emission factor fd_min","0.053","CENTURY",1,0,-20.2,0,0,8.69,-19.8
+"request","Litter C","+20 %","ORCHIDEE",3,20,0,20,0,0,0
+"request","Litter C","-20 %","ORCHIDEE",3,-20,0,-20,0,0,0
+"request","Litter Hg","+20 %","ORCHIDEE",3,0,11.67,0,20,12.46,12.31
+"request","Litter Hg","-20 %","ORCHIDEE",3,0,-11.67,0,-20,-12.46,-12.31
+"request","Hg deposition","+20 %","ORCHIDEE",3,0,8.33,0,0,7.54,7.69
+"request","Hg deposition","-20 %","ORCHIDEE",3,0,-8.33,0,0,-7.54,-7.69
+"request","Air temperature","+2 degC","ORCHIDEE",3,-11.78,-5.87,0.36,0.55,7.52,-1.66
+"request","Air temperature","-2 degC","ORCHIDEE",3,13.29,6.14,-0.38,-0.59,-6.96,1.47
+"request","Rain","+20 %","ORCHIDEE",3,0,0,0,0,0,0
+"request","Rain","-20 %","ORCHIDEE",3,0,0,0,0,0,0
+"request","Runoff + drainage","+20 %","ORCHIDEE",3,-1.51,-9.29,-0.32,0,-7.54,4.11
+"request","Runoff + drainage","-20 %","ORCHIDEE",3,1.68,12.42,0.35,0,10.04,-5.33
+"request","Litter in autumn","Sep-Nov","ORCHIDEE",3,-0.04,-0.02,-0.1,-0.02,-0.03,0.01
+"request","Seasonal Hg deposition","GEOS-Chem","ORCHIDEE",3,0,0,0,0,0,0
+"request","Relative soil moisture","option","ORCHIDEE",3,-72.49,-70.42,0.96,2.15,20.4,18.96
+"initiative","Soil water content","+20 %","ORCHIDEE",3,-14.93,-9.74,1.47,1.21,11.76,1.02
+"initiative","Soil water content","-20 %","ORCHIDEE",3,4.52,-3.25,-1.06,-0.46,-9.49,-0.9
+"initiative","Emission factor fd_min","0.053","ORCHIDEE",3,0,-8.97,0,0,23.24,-7.99
+"request","Litter C","+20 %","CENTURY",3,20,0,20,0,0,0
+"request","Litter C","-20 %","CENTURY",3,-20,0,-20,0,0,0
+"request","Litter Hg","+20 %","CENTURY",3,0,11.36,0,20,12.63,12.63
+"request","Litter Hg","-20 %","CENTURY",3,0,-11.36,0,-20,-12.63,-12.63
+"request","Hg deposition","+20 %","CENTURY",3,0,8.64,0,0,7.37,7.37
+"request","Hg deposition","-20 %","CENTURY",3,0,-8.64,0,0,-7.37,-7.37
+"request","Air temperature","+2 degC","CENTURY",3,-10.85,-6.2,0.07,-0.2,5.18,-0.91
+"request","Air temperature","-2 degC","CENTURY",3,13.86,7.77,-0.08,0.25,-5.39,0.61
+"request","Rain","+20 %","CENTURY",3,-0.94,-0.67,-0.12,-0.06,0.07,-0.29
+"request","Rain","-20 %","CENTURY",3,1.65,1.14,0.17,0.1,-0.2,0.42
+"request","Runoff + drainage","+20 %","CENTURY",3,-1.37,-7.74,-0.53,0,-7.67,5.26
+"request","Runoff + drainage","-20 %","CENTURY",3,1.52,10.11,0.59,0,9.9,-6.8
+"request","Litter in autumn","Sep-Nov","CENTURY",3,0,-0.04,-0.12,0,-0.05,0
+"request","Seasonal Hg deposition","GEOS-Chem","CENTURY",3,0,0,0,0,0,0
+"initiative","Soil water content","+20 %","CENTURY",3,0.12,7.33,0.34,-0.06,8.13,-5.91
+"initiative","Soil water content","-20 %","CENTURY",3,0.14,-8.2,-0.43,0.1,-9.48,7
+"initiative","Emission factor fd_min","0.053","CENTURY",3,0,-8,0,0,23.09,-7.63

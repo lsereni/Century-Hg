@@ -1,0 +1,7 @@
+"run","Hg_mg_m2","C_kg_m2","Hg_change_pct","C_change_pct"
+"Version 2, default",8.99,11.2,0,0
+"Surface runoff + 20 %",8.24,10.9,-8.39,-2.44
+"Surface runoff - 20 %",9.97,11.5,10.9,2.94
+"Same surface runoff every month of the year",8.61,11,-4.19,-1.48
+"Temperature + 1 degC",8.7,10.6,-3.17,-5.6
+"Half the seasonal cycle of temperature, all layers",9.41,12.4,4.68,10.4

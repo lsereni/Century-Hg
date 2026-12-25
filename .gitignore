@@ -1,0 +1,6 @@
+# large outputs, rebuilt by the scripts
+results*/annual_all_units.csv
+results*/monthly_stocks_*.csv
+v2/results*/annual_by_cell.csv
+.Rhistory
+__pycache__/

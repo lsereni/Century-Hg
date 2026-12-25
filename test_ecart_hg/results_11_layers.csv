@@ -1,0 +1,9 @@
+"test","Hg_0_18.6cm_mg_m2","layer1_share_pct","Hg_export_ug_m2_yr"
+"ORCHIDEE-Hg output",6.698,66.51,NA
+"small model, equations of the code",7.836,70.28,4.542
+"without runoff export",27.78,48.48,0
+"runoff as eq. 47, reduction 1",1.371,20.88,5.909
+"runoff as eq. 47, reduction 0.2",3.271,33.8,5.504
+"dissolved Hg moved with DOC",2.758,30.21,5.759
+"both corrections, reduction 1",0.9267,29.03,6.308
+"both corrections, reduction 0.2",2.928,30.16,5.716

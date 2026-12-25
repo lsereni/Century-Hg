@@ -1,0 +1,15 @@
+"term","ORCHIDEE","CENTURY","ratio"
+"Climate factor, soil (0-1)",0.08703,0.4281,4.919
+"Residence time at optimum, active (yr)",0.1693,0.2511,1.484
+"Residence time at optimum, slow (yr)",5.48,3.167,0.5779
+"Residence time at optimum, passive (yr)",241,171.8,0.7128
+"Real residence time, active (yr)",2.02,0.5946,0.2944
+"Real residence time, slow (yr)",65.74,7.646,0.1163
+"Real residence time, passive (yr)",2891,414.7,0.1435
+"C kept when active decomposes (-)",0.3025,0.4882,1.614
+"C kept when slow decomposes (-)",0.3025,0.45,1.488
+"C kept when passive decomposes (-)",0.3025,0.45,1.488
+"Hg kept when active decomposes (-)",0.9643,0.9643,1
+"Share of active outflow to passive (-)",0.01571,0.01343,0.8549
+"Share of slow outflow to passive (-)",0.07,0.009836,0.1405
+"Metabolic share of surface litter (-)",0.6444,0.4788,0.743
