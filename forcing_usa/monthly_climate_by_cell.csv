@@ -1,4 +1,4 @@
-maille_lat,maille_lon,annee,mois,pluie_mm,neige_mm,ruissellement_plus_drainage_mm,rayonnement_W_m2,eau_couche01_kg_m2,eau_couche02_kg_m2,eau_couche03_kg_m2,eau_couche04_kg_m2,eau_couche05_kg_m2,eau_couche06_kg_m2,eau_couche07_kg_m2,eau_couche08_kg_m2,eau_couche09_kg_m2,eau_couche10_kg_m2,eau_couche11_kg_m2
+cell_lat,cell_lon,year,month,rain_mm,snow_mm,runoff_plus_drainage_mm,radiation_W_m2,soil_water_layer01_kg_m2,soil_water_layer02_kg_m2,soil_water_layer03_kg_m2,soil_water_layer04_kg_m2,soil_water_layer05_kg_m2,soil_water_layer06_kg_m2,soil_water_layer07_kg_m2,soil_water_layer08_kg_m2,soil_water_layer09_kg_m2,soil_water_layer10_kg_m2,soil_water_layer11_kg_m2
 47,-87,1901,1,0,55.7796,13.5458,57.3907,0.0843737,0.266363,0.561297,1.18619,2.5281,5.46511,12.149,28.557,72.6999,188.439,142.192
 47,-87,1901,2,0,34.7,8.3051,103.038,0.0794232,0.253272,0.538524,1.14566,2.45856,5.35344,11.9323,27.9361,70.5122,181.795,137.221
 47,-87,1901,3,0,76.5917,6.71692,155.662,0.093647,0.289573,0.59994,1.24577,2.60322,5.51138,11.9564,27.5081,68.8608,176.807,133.324

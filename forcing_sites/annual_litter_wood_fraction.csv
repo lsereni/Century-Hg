@@ -1,4 +1,4 @@
-maille_lat,maille_lon,pft,annee,part_bois_litiere_surface,part_bois_litiere_sol
+cell_lat,cell_lon,pft,year,surface_litter_wood_fraction,soil_litter_wood_fraction
 31,-83,4,1901,0.52911,0.4301
 31,-83,4,1902,0.53454,0.43091
 31,-83,4,1903,0.52355,0.41251
