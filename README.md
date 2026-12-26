@@ -4,8 +4,8 @@ Soil carbon (C) and mercury (Hg) model based on CENTURY. Carbon follows the CENT
 with the emission and deposition rules of ORCHIDEE-Hg. The model is forced by litter, climate, soil and Hg deposition
 taken from the published ORCHIDEE-Hg simulation (eastern USA, 1901-2022).
 
-This repository holds the model and its forcing data only. The analyses, the tests against other programs and the
-observations are kept elsewhere.
+This repository holds the model and its forcing data only. Comparisons, observations and analysis scripts are in
+the private [Century-Hg-analysis](https://github.com/lsereni/Century-Hg-analysis) repository.
 
 **Status: work in progress, provisional results. Do not cite.**
 
@@ -13,18 +13,18 @@ observations are kept elsewhere.
 
 R only, no package. One program: `century_hg.R`.
 
-1. Open `century_hg.R` and set `main_dir` to the folder of your copy (keep the final `/`). To use the CENTURY water,
-   set it also in `water/century_water.R`.
-2. In RStudio, set the four choices of section 1.1, then click "Source". Or in a terminal:
+Run from the root of this repository, or set `CENTURY_HG_DIR` to its absolute path. In RStudio, set the four choices
+of section 1.1, then click "Source". Or in a terminal:
 
 ```
-Rscript century_hg.R                             # 1 layer: simulations, tables, figures
-Rscript century_hg.R run structure=11_layers     # 11 layers: the same
+Rscript century_hg.R                             # 1 layer: simulations and tables
+Rscript century_hg.R run structure=11_layers     # 11 layers: simulations and tables
 Rscript century_hg.R test                        # conservation and consistency tests, 1 layer
 Rscript century_hg.R test structure=11_layers    # the same, 11 layers
 ```
 
-Each command takes 1 to 5 minutes on 4 cores. Results are written in `results/`.
+Each command takes 1 to 5 minutes on 4 cores. Simulation results are written in `results/`. Comparison tables and
+figures are produced separately by the analysis repository.
 
 ## The four choices
 
@@ -59,12 +59,13 @@ The default options were checked against the published ORCHIDEE-Hg run (May 2026
 
 | Folder | Content |
 |---|---|
-| `donnees_orchidee/` | forcing for the 15 cells of the sites |
-| `donnees_orchidee_grille/` | forcing for the 53 cells |
+| `forcing_sites/` | forcing for the 15 cells of the sites |
+| `forcing_usa/` | forcing for the 53 cells |
 | `water/` | CENTURY water budget and its data; the temperature range is also read with `cell_set = "usa"` |
 
-The files `reference_*` and the columns `ref_*` are not forcing: they are ORCHIDEE-Hg results that the program reads
-for its comparison tables and figures. Details in the `LISEZMOI.md` files (in French).
+The initial 1901 soil carbon stocks are used as input to the CENTURY water option. Dissolved Hg in 1901-1920
+is used to calculate the cell-specific coefficient of leaching option 4. Full reference series and comparison-only
+columns are in the analysis repository. Details are in each data folder's `README.md`.
 
 Sources: ORCHIDEE-Hg outputs and Hg deposition inputs, Sereni and Angot, Zenodo 10.5281/zenodo.22811729 and
 10.5281/zenodo.22810103 (CC BY 4.0). Air temperature and temperature range: NOAA nClimGrid, **provisional**, to be replaced by CRU-JRA.

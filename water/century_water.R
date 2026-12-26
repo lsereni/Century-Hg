@@ -15,11 +15,10 @@
 #
 # century_hg.R uses this file when its option water_source is "century".
 # Units : cm of water and months inside the function, mm in the outputs.
-# Usage : Rscript century_water.R       comparison with ORCHIDEE-Hg, 53 cells (base R only)
-#         Rscript century_water.R none  functions only (for source)
+# Load this file from century_hg.R or source it to use the functions separately.
+# The ORCHIDEE-Hg comparison is in the analysis repository.
 #
 # Sections : 1. paths and data   2. parameters   3. functions
-#            4. comparison       5. figures
 # =============================================================================
 
 mode <- c(commandArgs(trailingOnly = TRUE), "run")[1]
@@ -28,8 +27,8 @@ mode <- c(commandArgs(trailingOnly = TRUE), "run")[1]
 # 1. PATHS AND DATA
 # =============================================================================
 
-main_dir   <- "/mnt/project-files/century_hg_unique/"             # <- change this on your computer
-grid_dir   <- paste0(main_dir, "donnees_orchidee_grille/") # 53 grid cells, eastern USA
+main_dir   <- paste0(normalizePath(Sys.getenv("CENTURY_HG_DIR", unset = getwd()), mustWork = TRUE), "/")
+grid_dir   <- paste0(main_dir, "forcing_usa/") # 53 grid cells, eastern USA
 water_dir  <- paste0(main_dir, "water/")
 
 years <- 1901:2022
@@ -40,48 +39,27 @@ month_number <- rep(1:12, length(years))
 # leaf : table with leaf_C_gC_m2 and surface_litter_C_gC_m2. stocks : soil C of 0-18.6 cm, for the organic matter.
 # HYPOTHESIS : leaves, litter and organic matter come from ORCHIDEE-Hg here. They must be measured for a new site.
 make_site <- function(soil, climate, temp, range, leaf, stocks) {
-  cells <- paste(soil$maille_lat, soil$maille_lon)
+  cells <- paste(soil$cell_lat, soil$cell_lon)
   to_matrix <- function(table, column) {                                                # [cell, month]
-    key  <- paste(table$maille_lat, table$maille_lon, table$annee, table$mois)
+    key  <- paste(table$cell_lat, table$cell_lon, table$year, table$month)
     want <- paste(rep(cells, length(month_year)), rep(month_year, each = length(cells)), rep(month_number, each = length(cells)))
     matrix(table[[column]][match(want, key)], length(cells), length(month_year))
   }
   # Organic carbon of 0-18.6 cm (ORCHIDEE-Hg, 1901), % of the soil mass, times 1.724 = organic matter (prelim.f)
-  first <- stocks[stocks$annee == 1901, ]
-  first <- first[match(cells, paste(first$maille_lat, first$maille_lon)), ]
+  first <- stocks[stocks$year == 1901, ]
+  first <- first[match(cells, paste(first$cell_lat, first$cell_lon)), ]
   carbon <- rowSums(first[, grep("^C_", names(first))])                                 # gC m-2
   list(
-    cells = cells, lat = soil$maille_lat, sand = soil$sable, clay = soil$argile,
-    bulk_density = soil$densite_kg_m3 / 1000, texture_class = soil$classe_texture,
-    organic_matter = 100 * 1.724 * carbon / (0.186 * soil$densite_kg_m3 * 1000),        # %
-    rain   = (to_matrix(climate, "pluie_mm") + to_matrix(climate, "neige_mm")) / 10,    # cm per month, rain + snow
-    temperature = to_matrix(temp, "T_corrigee_degC"),
-    t_range     = to_matrix(range, "amplitude_thermique_degC"),
+    cells = cells, lat = soil$cell_lat, sand = soil$sand, clay = soil$clay,
+    bulk_density = soil$bulk_density_kg_m3 / 1000, texture_class = soil$texture_class,
+    organic_matter = 100 * 1.724 * carbon / (0.186 * soil$bulk_density_kg_m3 * 1000),        # %
+    rain   = (to_matrix(climate, "rain_mm") + to_matrix(climate, "snow_mm")) / 10,    # cm per month, rain + snow
+    temperature = to_matrix(temp, "T_corrected_degC"),
+    t_range     = to_matrix(range, "temperature_range_degC"),
     leaf_biomass   = 2.5 * to_matrix(leaf, "leaf_C_gC_m2"),                             # g m-2; 2.5 g per gC, potprod.f
     litter_biomass = 2.0 * to_matrix(leaf, "surface_litter_C_gC_m2"))                   # g m-2; 2.0 g per gC, potprod.f (forest)
 }
 read_leaf <- function() read.csv(paste0(water_dir, "data/leaf_by_cell.csv"))            # ORCHIDEE-Hg leaves and litter
-
-# The 53 cells. The ORCHIDEE-Hg water is read here too, only to compare.
-read_us_cells <- function() {
-  climate <- read.csv(paste0(grid_dir, "climat_mensuel_par_maille.csv"))
-  soil    <- read.csv(paste0(grid_dir, "sol_par_maille.csv"))
-  site <- make_site(soil, climate,
-    temp   = read.csv(paste0(grid_dir, "temperature_air_mensuelle_provisoire.csv")),    # PROVISIONAL (nClimGrid)
-    range  = read.csv(paste0(water_dir, "data/temperature_range_by_cell.csv")),         # PROVISIONAL (nClimGrid)
-    leaf   = read_leaf(),
-    stocks = read.csv(paste0(grid_dir, "reference_stocks_0_18cm_par_maille.csv")))
-  key  <- paste(climate$maille_lat, climate$maille_lon, climate$annee, climate$mois)
-  want <- paste(rep(site$cells, length(month_year)), rep(month_year, each = length(site$cells)), rep(month_number, each = length(site$cells)))
-  to_matrix <- function(column) matrix(climate[[column]][match(want, key)], length(site$cells), length(month_year))
-  runoff <- read.csv(paste0(grid_dir, "ruissellement_surface_et_dohg_annuel.csv"))
-  site$orchidee <- list(
-    outflow = to_matrix("ruissellement_plus_drainage_mm"),                              # mm per month
-    runoff_year = runoff[, c("maille_lat", "maille_lon", "annee", "ruissellement_surface_foret_mm_an")],
-    water = lapply(1:11, function(l) to_matrix(sprintf("eau_couche%02d_kg_m2", l))))    # mm
-  site
-}
-
 
 # =============================================================================
 # 2. PARAMETERS (value, unit, source)
@@ -299,94 +277,4 @@ water_for_units <- function(site, unit_cells, ...) {
   list(water = lapply(to_orchidee_layers(w), function(x) x[rows, , drop = FALSE]),
        runoff = w$runoff[rows, , drop = FALSE], drainage = w$drainage[rows, , drop = FALSE],
        wilting = w$wilting[rows, 1], field = w$field[rows, 1])
-}
-
-
-# =============================================================================
-# 4. COMPARISON WITH ORCHIDEE-Hg (53 cells, 1901-2022)
-# =============================================================================
-# Nothing is fitted on ORCHIDEE-Hg. Rain, leaves, litter, soil texture and mean temperature are the same in the two models.
-if (mode == "run") {
-  dir.create(paste0(water_dir, "results/"), showWarnings = FALSE)
-  site <- read_us_cells()
-  per_year <- function(x) rowMeans(x) * 12                                          # mm per year, by cell
-  annual   <- function(x) t(rowsum(t(x), month_year))                               # [cell, year]
-  orc <- site$orchidee
-  orc_runoff <- tapply(orc$runoff_year$ruissellement_surface_foret_mm_an,
-                       paste(orc$runoff_year$maille_lat, orc$runoff_year$maille_lon), mean)[site$cells]
-  theta <- function(layers, from, to) Reduce(`+`, layers[from:to]) / sum(orchidee_mm[from:to])   # m3 m-3
-  o_top <- theta(orc$water, 1, 7)
-  o_deep <- theta(orc$water, 8, 11)
-  change <- function(x, f) { x$leaf_biomass <- f(x$leaf_biomass); x }
-  year_mean <- function(x) (annual(x) / 12)[, match(month_year, years)]
-
-  score <- function(name, w) {
-    q <- w$runoff + w$drainage
-    layers <- to_orchidee_layers(w)
-    top <- theta(layers, 1, 7)
-    by_month <- function(x) tapply(colMeans(x), month_number, mean)
-    data.frame(run = name,
-      outflow = mean(per_year(q)), outflow_orc = mean(per_year(orc$outflow)),
-      within_25pct = sum(abs(per_year(q) / per_year(orc$outflow) - 1) <= 0.25),
-      cor_cells = cor(per_year(q), per_year(orc$outflow)),
-      cor_years = median(sapply(seq_along(site$cells), function(i) cor(annual(q)[i, ], annual(orc$outflow)[i, ]))),
-      cor_season = cor(by_month(q), by_month(orc$outflow)),
-      surface_runoff = mean(per_year(w$runoff)), surface_runoff_orc = mean(orc_runoff),
-      theta_0_18cm = mean(top), theta_0_18cm_orc = mean(o_top), cor_theta_cells = cor(rowMeans(top), rowMeans(o_top)),
-      cor_theta_season = cor(by_month(top), by_month(o_top)),
-      theta_0.19_2m = mean(theta(layers, 8, 11)), theta_0.19_2m_orc = mean(o_deep),
-      worst_balance_cm = w$worst)
-  }
-  runs <- list(
-    "CENTURY 4.5, default" = function() century_water(site),
-    "Field capacity and wilting point of ORCHIDEE" = function() century_water(site, soil = "orchidee"),
-    "Roots 0-60 cm (4 layers)" = function() century_water(site, root_layers = 4),
-    "Roots 0-1.8 m (8 layers)" = function() century_water(site, root_layers = 8),
-    "Potential evapotranspiration + 12.5 % (factor 0.9)" = function() century_water(site, pet_factor = 0.9),
-    "Surface runoff share x 2" = function() century_water(site, runoff_share = 0.30),
-    "Leaf biomass x 0.5" = function() century_water(change(site, function(x) x * 0.5)),
-    "Leaf biomass x 2" = function() century_water(change(site, function(x) x * 2)),
-    "Leaf biomass without seasons" = function() century_water(change(site, year_mean)),
-    "Melted water lost as in the code" = function() century_water(site, melt_with_snow = "code"))
-  results <- parallel::mclapply(runs, function(f) f(), mc.cores = 4)
-  scores <- do.call(rbind, Map(score, names(runs), results))
-  scores[-1] <- lapply(scores[-1], signif, 3)
-  write.csv(scores, paste0(water_dir, "results/scores.csv"), row.names = FALSE)
-  print(t(scores[, -1]))
-
-  w <- results[[1]]
-  layers <- to_orchidee_layers(w)
-  by_cell <- data.frame(cell = site$cells, rain = 10 * per_year(site$rain), pet = per_year(w$pet),
-    evaporation = per_year(w$evaporation), transpiration = per_year(w$transpiration), surface_runoff = per_year(w$runoff),
-    drainage = per_year(w$drainage), percolation_30cm = per_year(w$percolation_30cm),
-    outflow_orchidee = per_year(orc$outflow), surface_runoff_orchidee = as.vector(orc_runoff),
-    theta_0_18cm = rowMeans(theta(layers, 1, 7)), theta_0_18cm_orchidee = rowMeans(o_top),
-    field_capacity = w$field[, 1], wilting_point = w$wilting[, 1], lost_melt_in_code = results[[10]]$lost_melt / length(years))
-  by_cell[-1] <- lapply(by_cell[-1], signif, 4)
-  write.csv(by_cell, paste0(water_dir, "results/water_by_cell.csv"), row.names = FALSE)
-
-
-# =============================================================================
-# 5. FIGURES
-# =============================================================================
-  png(paste0(water_dir, "results/fig_water_vs_orchidee.png"), 2000, 1500, res = 200)
-  par(mfrow = c(2, 2), mar = c(4.2, 4.2, 2.2, 0.8), mgp = c(2.5, 0.7, 0), las = 1, bty = "l")
-  blue <- "#2a6fbb"; grey <- "grey35"
-  one_one <- function(x, y, unit, title) {
-    r <- range(0, x, y)
-    plot(x, y, xlim = r, ylim = r, pch = 19, col = blue, xlab = paste0("ORCHIDEE-Hg (", unit, ")"), ylab = paste0("CENTURY (", unit, ")"),
-         main = title, cex.main = 0.95, font.main = 1)
-    abline(0, 1, col = "grey60")
-  }
-  season <- function(a, b, unit, title) {
-    x <- tapply(colMeans(a), month_number, mean); y <- tapply(colMeans(b), month_number, mean)
-    plot(1:12, x, type = "o", pch = 19, col = grey, ylim = c(0, 1.25 * max(x, y)), xlab = "Month", ylab = unit, main = title, cex.main = 0.95, font.main = 1)
-    lines(1:12, y, type = "o", pch = 17, col = blue)
-    legend("topright", c("ORCHIDEE-Hg", "CENTURY"), pch = c(19, 17), col = c(grey, blue), lty = 1, bty = "n", cex = 0.85, horiz = TRUE)
-  }
-  one_one(per_year(orc$outflow), per_year(w$runoff + w$drainage), "mm / yr", "a. Runoff + drainage, 53 cells")
-  season(orc$outflow, w$runoff + w$drainage, "mm per month", "b. Runoff + drainage, mean year")
-  one_one(rowMeans(o_top), rowMeans(theta(layers, 1, 7)), "m3 / m3", "c. Soil water, 0-18.6 cm, 53 cells")
-  season(o_top, theta(layers, 1, 7), "m3 / m3", "d. Soil water, 0-18.6 cm, mean year")
-  dev.off()
 }

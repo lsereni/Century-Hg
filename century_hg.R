@@ -23,14 +23,13 @@
 #
 # Usage (base R only, no package). In RStudio : change the four choices of section 1.1, then "Source".
 # In a terminal :
-#   Rscript century_hg.R                                 1 layer : simulations, tables and figures
+#   Rscript century_hg.R                                 1 layer : simulations and tables
 #   Rscript century_hg.R run structure=11_layers         11 layers : the same
 #   Rscript century_hg.R test                            tests only (add structure=11_layers for the 11 layers)
 #   Rscript century_hg.R none                            loads data and functions only
 #   other choices, to add at the end : water=century   cells=usa
 #
-# Sections : 1. paths and data   2. parameters   3. functions
-#            4. simulation       5. figures
+# Sections : 1. paths and data   2. parameters   3. functions   4. simulation
 # =============================================================================
 
 
@@ -38,7 +37,7 @@
 # 1. PATHS AND DATA
 # =============================================================================
 
-main_dir <- "/mnt/project-files/century_hg_unique/"      # <- change this on your computer
+main_dir <- paste0(normalizePath(Sys.getenv("CENTURY_HG_DIR", unset = getwd()), mustWork = TRUE), "/")
 
 # --- 1.1 The four choices ---------------------------------------------------------
 # What to do ?          "run", "test" or "none" (data and functions only)
@@ -70,30 +69,31 @@ default_cells <- if (soil_structure == "1_layer") "sites" else "usa"
 if (cell_set == "default") cell_set <- default_cells
 if (!cell_set %in% c("sites", "usa")) stop("cell_set must be \"sites\", \"usa\" or \"default\"")
 if (soil_structure == "11_layers" && cell_set == "sites")
-  stop("11 layers need cells = \"usa\" : the DOC of throughfall and the profiles are not extracted for the cell 43 -81 of the sites")
+  stop("11 layers need cells = \"usa\" : the DOC of throughfall is not extracted for the cell 43 -81 of the sites")
 
 # --- 1.2 Folders ------------------------------------------------------------------
-data_dir <- paste0(main_dir, if (cell_set == "sites") "donnees_orchidee/" else "donnees_orchidee_grille/")
+data_dir <- paste0(main_dir, if (cell_set == "sites") "forcing_sites/" else "forcing_usa/")
 out_dir  <- paste0(main_dir, "results/", soil_structure, if (water_source == "century") "_century_water",
                    if (cell_set != default_cells) paste0("_", cell_set), "/")
 
 # --- 1.3 Tables ---------------------------------------------------------------------
 read_data <- function(name) read.csv(paste0(data_dir, name))
 
-soil     <- read_data("sol_par_maille.csv")                  # clay, sand, pH, bulk density...
-litter   <- read_data("entrees_annuelles_par_pft.csv")       # litter C and Hg, deposition
-wood     <- read_data("part_bois_litiere_annuelle.csv")      # share of wood in litter C
-climate  <- read_data("climat_mensuel_par_maille.csv")       # rain, runoff, soil water
-air_temp <- read_data("temperature_air_mensuelle_provisoire.csv")     # PROVISIONAL (NOAA nClimGrid)
-amplitude <- if (cell_set == "sites") read_data("amplitude_thermique_mensuelle_provisoire.csv") else
+soil     <- read_data("soil_by_cell.csv")                  # clay, sand, pH, bulk density...
+litter   <- read_data("annual_inputs_by_pft.csv")       # litter C and Hg, deposition
+wood     <- read_data("annual_litter_wood_fraction.csv")      # share of wood in litter C
+climate  <- read_data("monthly_climate_by_cell.csv")       # rain, runoff, soil water
+air_temp <- read_data("monthly_air_temperature_provisional.csv")     # PROVISIONAL (NOAA nClimGrid)
+amplitude <- if (cell_set == "sites") read_data("monthly_temperature_range_provisional.csv") else
   read.csv(paste0(main_dir, "water/data/temperature_range_by_cell.csv"))   # Tmax - Tmin, PROVISIONAL (NOAA nClimGrid)
-reference <- read_data("reference_stocks_0_18cm_par_maille.csv")      # ORCHIDEE-Hg stocks, every year
-if (water_source == "orchidee")
-  surface_runoff <- read_data("ruissellement_surface_et_dohg_annuel.csv") # surface runoff, dissolved Hg by layer
+initial_soil_carbon <- read_data("initial_soil_carbon_by_cell.csv") # 1901 carbon, used by CENTURY water
+if (water_source == "orchidee") {
+  surface_runoff <- read_data("annual_surface_runoff_by_cell.csv")
+  initial_dissolved_hg <- read_data("initial_dissolved_hg_by_layer.csv")
+}
 if (cell_set == "usa") {                                     # used with 11 layers only
   throughfall <- read_data("doc_throughfall_by_pft.csv")      # DOC in rain and throughfall
-  names(throughfall)[1:4] <- c("maille_lat", "maille_lon", "pft", "annee")
-  profiles    <- read_data("reference_profiles_by_cell.csv")  # ORCHIDEE-Hg stocks by layer
+  names(throughfall)[1:4] <- c("cell_lat", "cell_lon", "pft", "year")
 }
 
 # --- 1.4 Time and units ----------------------------------------------------------------
@@ -104,17 +104,17 @@ month_number <- rep(1:12, length(years))
 month_days   <- rep(c(31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31), length(years))
 
 # A "unit" is one PFT in one grid cell. All PFTs of each cell are simulated.
-units <- unique(litter[, c("maille_lat", "maille_lon", "pft", "fraction_pft")])
+units <- unique(litter[, c("cell_lat", "cell_lon", "pft", "fraction_pft")])
 names(units) <- c("lat", "lon", "pft", "fraction")
 units <- units[units$fraction > 1e-4, ]
 units$cell <- paste(units$lat, units$lon)
-soil$cell  <- paste(soil$maille_lat, soil$maille_lon)
+soil$cell  <- paste(soil$cell_lat, soil$cell_lon)
 n_units <- nrow(units)
 unit_soil <- soil[match(units$cell, soil$cell), ]     # soil of each unit
-clay <- unit_soil$argile
-sand <- unit_soil$sable
+clay <- unit_soil$clay
+sand <- unit_soil$sand
 pH   <- unit_soil$pH
-bulk_density <- unit_soil$densite_kg_m3               # kg m-3
+bulk_density <- unit_soil$bulk_density_kg_m3               # kg m-3
 
 # --- 1.5 Layers of ORCHIDEE (m) ------------------------------------------------------------
 thickness <- c(0.98, 2.93, 5.87, 11.73, 23.46, 46.92, 93.84, 187.68, 375.4, 750.7, 500.5) / 1000
@@ -133,39 +133,39 @@ by_layer  <- function(x) matrix(x, n_units, n_layers)       # vector of rows -> 
 # --- 1.6 Forcing, matrices [unit, month] -------------------------------------------------------
 # Put one annual column in a matrix [unit, month] (value per year, constant in the year)
 annual_to_matrix <- function(table, column) {
-  key  <- paste(table$maille_lat, table$maille_lon, table$pft, table$annee)
+  key  <- paste(table$cell_lat, table$cell_lon, table$pft, table$year)
   want <- paste(rep(units$cell, n_months), units$pft, rep(month_year, each = n_units))
   matrix(table[[column]][match(want, key)], n_units, n_months)
 }
 # Put one monthly column in a matrix [unit, month]
 monthly_to_matrix <- function(table, column) {
-  key  <- paste(table$maille_lat, table$maille_lon, table$annee, table$mois)
+  key  <- paste(table$cell_lat, table$cell_lon, table$year, table$month)
   want <- paste(rep(units$cell, n_months), rep(month_year, each = n_units),
                 rep(month_number, each = n_units))
   matrix(table[[column]][match(want, key)], n_units, n_months)
 }
 
-C_in_surface  <- annual_to_matrix(litter, "C_litiere_surface_gC_m2_an")
-C_in_soil     <- annual_to_matrix(litter, "C_litiere_sol_gC_m2_an")
-Hg_in_surface <- annual_to_matrix(litter, "Hg_litiere_surface_ug_m2_an")
-Hg_in_soil    <- annual_to_matrix(litter, "Hg_litiere_sol_ug_m2_an")
-Hg_deposition <- annual_to_matrix(litter, "Hg_depot_sol_ug_m2_an")
-wood_surface  <- annual_to_matrix(wood, "part_bois_litiere_surface")
-wood_soil     <- annual_to_matrix(wood, "part_bois_litiere_sol")
+C_in_surface  <- annual_to_matrix(litter, "C_surface_litter_gC_m2_yr")
+C_in_soil     <- annual_to_matrix(litter, "C_soil_litter_gC_m2_yr")
+Hg_in_surface <- annual_to_matrix(litter, "Hg_surface_litter_ug_m2_yr")
+Hg_in_soil    <- annual_to_matrix(litter, "Hg_soil_litter_ug_m2_yr")
+Hg_deposition <- annual_to_matrix(litter, "Hg_soil_deposition_ug_m2_yr")
+wood_surface  <- annual_to_matrix(wood, "surface_litter_wood_fraction")
+wood_soil     <- annual_to_matrix(wood, "soil_litter_wood_fraction")
 if (cell_set == "usa") C_throughfall <- annual_to_matrix(throughfall, "DOC_throughfall_gC_m2_yr")
 
-temperature <- monthly_to_matrix(air_temp, "T_corrigee_degC")          # degC, also used for the soil
-t_amplitude <- monthly_to_matrix(amplitude, "amplitude_thermique_degC") # Tmax - Tmin, degC
-rain        <- monthly_to_matrix(climate, "pluie_mm")                   # mm per month
+temperature <- monthly_to_matrix(air_temp, "T_corrected_degC")          # degC, also used for the soil
+t_amplitude <- monthly_to_matrix(amplitude, "temperature_range_degC") # Tmax - Tmin, degC
+rain        <- monthly_to_matrix(climate, "rain_mm")                   # mm per month
 
 # Water : content of the 11 layers (mm); surface runoff, drainage and their sum water_out (mm per month)
 if (water_source == "orchidee") {
-  water_out <- monthly_to_matrix(climate, "ruissellement_plus_drainage_mm")
-  water <- lapply(1:n_layers, function(l) monthly_to_matrix(climate, sprintf("eau_couche%02d_kg_m2", l)))
+  water_out <- monthly_to_matrix(climate, "runoff_plus_drainage_mm")
+  water <- lapply(1:n_layers, function(l) monthly_to_matrix(climate, sprintf("soil_water_layer%02d_kg_m2", l)))
   # ORCHIDEE-Hg publishes the surface runoff per year and for the forest soil only. HYPOTHESES : it is used for all
   # PFTs, its months follow runoff + drainage, and drainage is the rest of this outflow (it is not published alone).
-  runoff_key  <- paste(surface_runoff$maille_lat, surface_runoff$maille_lon, surface_runoff$annee)
-  runoff_year <- matrix(surface_runoff$ruissellement_surface_foret_mm_an[
+  runoff_key  <- paste(surface_runoff$cell_lat, surface_runoff$cell_lon, surface_runoff$year)
+  runoff_year <- matrix(surface_runoff$forest_surface_runoff_mm_yr[
                    match(paste(rep(units$cell, n_months), rep(month_year, each = n_units)), runoff_key)], n_units, n_months)
   water_out_year <- t(rowsum(t(water_out), month_year))[, match(month_year, years)]   # mm per year
   runoff_share <- ifelse(water_out_year > 0, pmin(runoff_year / water_out_year, 1), 0)
@@ -176,7 +176,7 @@ if (water_source == "orchidee") {
   water_model$commandArgs <- function(...) "none"                       # functions only
   sys.source(paste0(main_dir, "water/century_water.R"), envir = water_model)
   budget <- water_model$water_for_units(
-    water_model$make_site(soil, climate, air_temp, amplitude, water_model$read_leaf(), reference), units$cell)
+    water_model$make_site(soil, climate, air_temp, amplitude, water_model$read_leaf(), initial_soil_carbon), units$cell)
   runoff    <- budget$runoff
   drainage  <- budget$drainage
   water_out <- runoff + drainage
@@ -318,10 +318,10 @@ leach_coef <- list(c(intercept = 0.01, slope = 0.04, critical = 18),   # leachin
 # from the model to reproduce : a good agreement explains the gap, it is no independent validation.
 if (water_source == "orchidee") {
   first_years <- 1901:1920
-  in_first <- surface_runoff$annee %in% first_years
-  runoff_cell <- paste(surface_runoff$maille_lat, surface_runoff$maille_lon)[in_first]
+  in_first <- initial_dissolved_hg$year %in% first_years
+  runoff_cell <- paste(initial_dissolved_hg$cell_lat, initial_dissolved_hg$cell_lon)[in_first]
   layer_Hg <- sapply(1:7, function(l)
-    tapply(surface_runoff[in_first, sprintf("DOHg_couche%02d_ug_m2", l)], runoff_cell, mean)[units$cell])     # ug m-2
+    tapply(initial_dissolved_hg[in_first, sprintf("DOHg_layer%02d_ug_m2", l)], runoff_cell, mean)[units$cell])     # ug m-2
   layer_water <- sapply(1:5, function(l) rowMeans(water[[l]][, month_year %in% first_years]))                 # mm
   beta_cell <- as.vector(rowSums(layer_Hg[, 1:5] * layer_water) / rowSums(layer_water) / rowSums(layer_Hg))   # -, by unit
   if (anyNA(beta_cell)) stop("Missing dissolved Hg or water for beta")
@@ -353,8 +353,8 @@ priming_c <- c(active = 493.66, slow = 194.03, passive = 136.54)  # run.def; uni
 
 # --- 2.8 Wilting point and field capacity (m3 m-3) --------------------------------------------
 # Fortran mcw_fao and mcf_fao, for the texture class of ORCHIDEE : 1 coarse, 2 medium, 3 fine
-wilting_point  <- c(0.0657, 0.0884, 0.1496)[unit_soil$classe_texture]
-field_capacity <- c(0.1218, 0.1654, 0.2697)[unit_soil$classe_texture]
+wilting_point  <- c(0.0657, 0.0884, 0.1496)[unit_soil$texture_class]
+field_capacity <- c(0.1218, 0.1654, 0.2697)[unit_soil$texture_class]
 if (water_source == "century") {            # same limits as in the water budget (Gupta and Larson 1979)
   wilting_point  <- budget$wilting
   field_capacity <- budget$field
@@ -414,7 +414,7 @@ make_options <- function(...) {
     if (opt$setting == "CENTURY")
       stop("setting = \"CENTURY\" exists with 1 layer only : CENTURY 4.5 has no value for the dissolved pools and the 11 layers")
     if (cell_set == "sites")
-      stop("11 layers need cells = \"usa\" : the DOC of throughfall and the profiles are not extracted for the cell 43 -81 of the sites")
+      stop("11 layers need cells = \"usa\" : the DOC of throughfall is not extracted for the cell 43 -81 of the sites")
     one_of("runoff_law", c("code", "simple"))
     one_of("drainage_law_Hg", c("code", "as_C"))
     one_of("deposition_layers", 1:n_layers)
@@ -1063,7 +1063,7 @@ simulate <- function(...) {
 }
 
 # "parallel" comes with R. On Windows only one core can be used.
-cores <- if (.Platform$OS.type == "windows") 1 else max(1, parallel::detectCores() - 1)
+cores <- if (.Platform$OS.type == "windows") 1 else max(1, min(4, parallel::detectCores() - 1))
 
 # --- 3.24 Tests -------------------------------------------------------------------------------------------------------
 say <- function(name, value, limit) {
@@ -1260,56 +1260,7 @@ if (mode == "run" && soil_structure == "1_layer") {
   main_runs <- annual[grepl("leaching [1-4]$", annual$run), ]   # with the moisture test
   write.csv(format(main_runs, digits = 6), paste0(out_dir, "annual_all_units.csv"), row.names = FALSE, quote = 1)
 
-  # --- 4.2 One layer : cell means, weighted by the PFT fractions, as in ORCHIDEE-Hg profiles ----------
-  # With the sites, only the cells of the broadleaf (PFT 6) sites
-  cells6 <- if (cell_set == "sites") soil$cell[soil$pft_sites == 6] else soil$cell
-  period <- 2010:2019
-  annual$cell <- paste(annual$lat, annual$lon)
-  numbers <- c("C_litter", "C_active", "C_slow", "C_passive", "Hg_litter", "Hg_active", "Hg_slow", "Hg_passive",
-               "CO2", "C_leached", "Hg_air_litter", "Hg_air_soil", "Hg_leached")
-  a <- annual[annual$cell %in% cells6, ]
-  cell_mean <- aggregate(a[, numbers] * a$fraction, a[, c("run", "cell", "year")], sum)
-
-  # Same quantities in ORCHIDEE-Hg
-  ref <- litter
-  ref$cell <- paste(ref$maille_lat, ref$maille_lon)
-  ref <- ref[ref$cell %in% cells6 & ref$fraction_pft > 1e-4, ]
-  w <- ref$fraction_pft
-  deep <- with(ref, aggregate(w * data.frame(
-    C_active = ref_C_active_gC_m2_0_38m, C_slow = ref_C_slow_gC_m2_0_38m, C_passive = ref_C_passive_gC_m2_0_38m,
-    Hg_active = ref_Hg_active_ug_m2_0_38m, Hg_slow = ref_Hg_slow_ug_m2_0_38m, Hg_passive = ref_Hg_passive_ug_m2_0_38m,
-    CO2 = ref_resp_hetero_gC_m2_an, Hg_air_litter = ref_Hg_emis_litiere_ug_m2_an,
-    Hg_air_soil = ref_Hg_emis_sol_ug_m2_an), list(cell = cell, year = annee), sum))
-  r <- reference
-  r$cell <- paste(r$maille_lat, r$maille_lon)
-  r <- r[r$cell %in% cells6, ]
-  top <- with(r, data.frame(cell, year = annee,
-    C_active = C_actif_gC_m2_0_18.6cm, C_slow = C_lent_gC_m2_0_18.6cm, C_passive = C_passif_gC_m2_0_18.6cm,
-    Hg_active = Hg_actif_ug_m2_0_18.6cm, Hg_slow = Hg_lent_ug_m2_0_18.6cm, Hg_passive = Hg_passif_ug_m2_0_18.6cm))
-
-  # --- 4.3 One layer : comparison table : mean of the cells, 2010-2019 -------------------------------------
-  average <- function(t, run) {
-    t <- t[t$year %in% period, ]
-    x <- setNames(rep(NA, length(numbers)), numbers)
-    n <- intersect(numbers, names(t))
-    x[n] <- colMeans(t[, n])
-    data.frame(run = run, t(x))
-  }
-  comparison <- rbind(average(top, "ORCHIDEE-Hg, 0-18.6 cm"), average(deep, "ORCHIDEE-Hg, 0-38 m"),
-                      do.call(rbind, lapply(names(runs), function(n) average(cell_mean[cell_mean$run == n, ], n))))
-  comparison$C_soil  <- comparison$C_active  + comparison$C_slow  + comparison$C_passive
-  comparison$Hg_soil <- comparison$Hg_active + comparison$Hg_slow + comparison$Hg_passive
-  comparison$Hg_to_C <- comparison$Hg_soil / comparison$C_soil            # ug Hg per g C
-  # change of soil Hg since the first decade (%)
-  change <- function(t) {
-    t$Hg_soil <- t$Hg_active + t$Hg_slow + t$Hg_passive
-    100 * (mean(t$Hg_soil[t$year %in% period]) / mean(t$Hg_soil[t$year %in% 1901:1910]) - 1)
-  }
-  comparison$Hg_change_since_1901_1910_pct <-
-    c(change(top), change(deep), sapply(names(runs), function(n) change(cell_mean[cell_mean$run == n, ])))
-  write.csv(cbind(run = paste0('"', comparison$run, '"'), signif(comparison[, -1], 4)),
-            paste0(out_dir, "comparison_2010_2019.csv"), row.names = FALSE, quote = FALSE)
-  print(cbind(run = comparison$run, signif(comparison[, -1], 3)), width = 200)
+  cat("Results written in", out_dir, "\n")
 }
 
 if (mode == "run" && soil_structure == "11_layers") {
@@ -1333,220 +1284,5 @@ if (mode == "run" && soil_structure == "11_layers") {
   save_table(profile, "profiles_by_cell.csv")
   save_table(annual, "annual_by_cell.csv")
 
-  # --- 4.5 Stocks of 0-18.6 cm by cell, against ORCHIDEE-Hg. The structure with 1 layer is run too, on the same cells ---
-  profiles$cell <- paste(profiles$lat, profiles$lon)
-  soil_0_18 <- function(x) {
-    x <- x[x$layer <= 7, ]
-    aggregate(data.frame(C_soil = x$C_active + x$C_slow + x$C_passive, Hg_soil = x$Hg_active + x$Hg_slow + x$Hg_passive),
-              x[intersect(c("run", "cell", "period"), names(x))], sum)
-  }
-  one_layer <- function(name) {
-    a <- annual_table(do.call(simulate, c(structure = "1_layer", runs_1[[name]])))
-    a$cell <- paste(a$lat, a$lon)
-    do.call(rbind, lapply(list(1901:1920, 2010:2019), function(y) {
-      t <- a[a$year %in% y, ]
-      x <- rowsum(with(t, cbind(C_active + C_slow + C_passive, Hg_active + Hg_slow + Hg_passive) * fraction), t$cell) / length(y)
-      data.frame(run = name, cell = rownames(x), period = paste(range(y), collapse = "-"), C_soil = x[, 1], Hg_soil = x[, 2], row.names = NULL)
-    }))
-  }
-  leaching4 <- if (water_source == "orchidee") "1 layer, leaching 4 (beta by cell)" else "1 layer, leaching 4 (beta by vegetation)"
-  runs_1 <- setNames(list(list(leaching = 3), list(leaching = 4)), c("1 layer, leaching 3 (phi = 0.081)", leaching4))
-  stocks <- rbind(soil_0_18(profile), do.call(rbind, parallel::mclapply(names(runs_1), one_layer, mc.cores = min(2, cores))))
-  target <- soil_0_18(profiles)
-  stocks <- merge(stocks, target, by = c("cell", "period"), suffixes = c("", "_orchidee"))
-  save_table(stocks, "stocks_0_18cm_by_cell.csv")
-  scores <- do.call(rbind, lapply(split(stocks, list(stocks$run, stocks$period)), function(x) {
-    ratio_C <- x$C_soil / x$C_soil_orchidee
-    ratio_Hg <- x$Hg_soil / x$Hg_soil_orchidee
-    data.frame(run = x$run[1], period = x$period[1], cells = nrow(x),
-      Hg_mg_m2 = mean(x$Hg_soil) / 1000, Hg_orchidee = mean(x$Hg_soil_orchidee) / 1000, Hg_median_ratio = median(ratio_Hg),
-      Hg_within_25pct = sum(abs(ratio_Hg - 1) <= 0.25), Hg_within_factor_2 = sum(abs(log2(ratio_Hg)) <= 1),
-      Hg_rank_cor = cor(x$Hg_soil, x$Hg_soil_orchidee, method = "spearman"),
-      C_kg_m2 = mean(x$C_soil) / 1000, C_orchidee = mean(x$C_soil_orchidee) / 1000, C_median_ratio = median(ratio_C),
-      C_within_25pct = sum(abs(ratio_C - 1) <= 0.25), C_rank_cor = cor(x$C_soil, x$C_soil_orchidee, method = "spearman"))
-  }))
-  save_table(scores[order(scores$period, scores$run), ], "scores.csv")
-  options(width = 250)
-  print(cbind(scores[1:3], signif(scores[-(1:3)], 3)), row.names = FALSE)
-}
-
-
-# =============================================================================
-# 5. FIGURES
-# =============================================================================
-if (mode == "run" && soil_structure == "1_layer") {
-  open_png <- function(name, width, height) {
-    png(paste0(out_dir, name), width = width, height = height, units = "in", res = 300, pointsize = 10)
-    par(las = 1, bty = "l", tcl = -0.3, mgp = c(2.6, 0.6, 0), cex.main = 1, font.main = 1)
-  }
-  col_set <- c(ORCHIDEE = "#0072B2", CENTURY = "#D55E00")
-
-  # --- 5.1 Stocks cell by cell : CENTURY-Hg against ORCHIDEE-Hg --------------------------------
-  open_png("fig1_stocks_by_cell.png", 7.2, 4)
-  par(mfrow = c(1, 2), mar = c(4, 4.2, 2, 0.8), oma = c(1.6, 0, 0, 0))
-  for (element in c("C", "Hg")) {
-    v <- paste0(element, c("_active", "_slow", "_passive"))
-    scale <- 1000                                           # gC to kgC, ug to mg
-    get <- function(t) { t <- t[t$year %in% period, ]; tapply(rowSums(t[, v]), t$cell, mean)[cells6] / scale }
-    x <- get(top)
-    y <- lapply(names(col_set), function(s) get(cell_mean[cell_mean$run == paste0(s, ", leaching 1"), ]))
-    lim <- c(0, max(x, unlist(y)) * 1.08)
-    unit <- if (element == "C") "Soil C (kg m-2)" else "Soil Hg (mg m-2)"
-    plot(NA, xlim = lim, ylim = lim, xlab = paste("ORCHIDEE-Hg, 0-18.6 cm :", unit), ylab = "CENTURY-Hg, 0-20 cm")
-    title(if (element == "C") "Carbon" else "Mercury", adj = 0)
-    abline(0, 1, col = "grey60", lty = 2)
-    points(x, y[[1]], pch = 16, col = col_set[1])
-    points(x, y[[2]], pch = 17, col = col_set[2])
-  }
-  par(fig = c(0, 1, 0, 1), oma = c(0, 0, 0, 0), mar = c(0, 0, 0, 0), new = TRUE)
-  plot.new()
-  legend("bottom", c("ORCHIDEE setting", "CENTURY setting", "1:1 line"), pch = c(16, 17, NA), lty = c(NA, NA, 2),
-         col = c(col_set, "grey60"), bty = "n", horiz = TRUE)
-  dev.off()
-
-  # --- 5.2 Mean stocks by pool, setting and leaching ------------------------------------------
-  shown <- c("ORCHIDEE-Hg, 0-18.6 cm", "ORCHIDEE-Hg, 0-38 m", paste0("ORCHIDEE, leaching ", 1:3),
-             paste0("CENTURY, leaching ", 1:3))
-  open_png("fig2_stocks_by_pool.png", 7.2, 4)
-  layout(matrix(1:2, 1), widths = c(1.75, 1))
-  for (element in c("C", "Hg")) {
-    v <- paste0(element, c("_active", "_slow", "_passive"))
-    h <- t(as.matrix(comparison[match(shown, comparison$run), v])) / 1000
-    par(mar = c(5.6, if (element == "C") 14 else 1.2, 2, 1))
-    label <- sub("^(ORCHIDEE|CENTURY),", "\\1 setting,", shown)
-    barplot(h[, 8:1], horiz = TRUE, col = c("#E69F00", "#56B4E9", "#08306B"), border = NA,
-            names.arg = if (element == "C") rev(label) else rep("", 8), xlim = c(0, max(colSums(h)) * 1.05),
-            xlab = if (element == "C") "Soil C (kg m-2)" else "Soil Hg (mg m-2)", space = 0.35)
-    title(if (element == "C") "Carbon" else "Mercury", adj = 0)
-  }
-  par(fig = c(0, 1, 0, 1), oma = c(0, 0, 0, 0), mar = c(0, 0, 0, 0), new = TRUE)
-  plot.new()
-  legend("bottom", c("Active", "Slow", "Passive"), fill = c("#E69F00", "#56B4E9", "#08306B"), border = NA,
-         bty = "n", horiz = TRUE)
-  dev.off()
-
-  # --- 5.3 Which group of parameters makes the difference between the settings ? ---------------------------
-  shown <- c("ORCHIDEE, leaching 1", "swap climate", "swap rates", "swap texture", "swap quality", "swap transfers",
-             "CENTURY, leaching 1")
-  label <- c("ORCHIDEE setting", "+ CENTURY climate functions", "+ CENTURY rates", "+ CENTURY texture and pH",
-             "+ CENTURY litter quality", "+ CENTURY respiration, transfers", "CENTURY setting (all five)")
-  d <- comparison[match(shown, comparison$run), ]
-  open_png("fig3_setting_differences.png", 7.2, 3.6)
-  par(mfrow = c(1, 2), oma = c(0, 13, 0, 0), mar = c(4, 0.8, 2, 1))
-  for (element in c("C", "Hg")) {
-    x <- d[[paste0(element, "_soil")]] / 1000
-    plot(x, 7:1, xlim = c(0, max(x) * 1.08), ylim = c(0.6, 7.4), yaxt = "n", ylab = "", type = "n",
-         xlab = if (element == "C") "Soil C (kg m-2)" else "Soil Hg (mg m-2)")
-    abline(h = 1:7, col = "grey92")
-    abline(v = x[1], col = "grey60", lty = 2)
-    points(x, 7:1, pch = c(16, rep(1, 5), 17), col = c(col_set[1], rep("black", 5), col_set[2]), cex = 1.3)
-    title(if (element == "C") "Carbon" else "Mercury", adj = 0)
-    if (element == "C") axis(2, 7:1, label, tick = FALSE, outer = FALSE, xpd = NA)
-  }
-  dev.off()
-
-  # --- 5.4 Soil Hg since 1901 -------------------------------------------------------------------------------------
-  open_png("fig4_soil_Hg_time.png", 6, 4)
-  par(mar = c(4, 4.2, 2, 8.5))
-  series <- function(t) tapply(t$Hg_active + t$Hg_slow + t$Hg_passive, t$year, mean)
-  lines3 <- list(series(top), series(cell_mean[cell_mean$run == "ORCHIDEE, leaching 1", ]),
-                 series(cell_mean[cell_mean$run == "CENTURY, leaching 1", ]))
-  lines3 <- lapply(lines3, function(z) 100 * (z / mean(z[as.character(1901:1910)]) - 1))
-  matplot(years, do.call(cbind, lines3), type = "l", lty = c(1, 2, 1), lwd = 2, col = c("black", col_set),
-          xlab = "Year", ylab = "Change of soil Hg since 1901-1910 (%)")
-  title(paste("Soil Hg, mean of the", length(cells6), "grid cells"), adj = 0)
-  text(2024, sapply(lines3, function(z) z["2022"]), c("ORCHIDEE-Hg", "ORCHIDEE setting", "CENTURY setting"),
-       col = c("black", col_set), adj = 0, xpd = NA)
-  dev.off()
-
-  # --- 5.5 Volumetric or relative soil moisture in the ORCHIDEE setting ------------------------------------------
-  shown <- c("ORCHIDEE-Hg, 0-18.6 cm", "ORCHIDEE, leaching 1", "ORCHIDEE, relative moisture, leaching 1",
-             "ORCHIDEE, leaching 3", "ORCHIDEE, relative moisture, leaching 3")
-  label <- c("ORCHIDEE-Hg, 0-18.6 cm", "Leaching 1, volumetric water", "Leaching 1, relative moisture",
-             "Leaching 3, volumetric water", "Leaching 3, relative moisture")
-  open_png("fig5_moisture_test.png", 7.2, 3.2)
-  layout(matrix(1:2, 1), widths = c(1.75, 1))
-  for (element in c("C", "Hg")) {
-    v <- paste0(element, c("_active", "_slow", "_passive"))
-    h <- t(as.matrix(comparison[match(shown, comparison$run), v])) / 1000
-    par(mar = c(5.6, if (element == "C") 14 else 1.2, 2, 1))
-    barplot(h[, 5:1], horiz = TRUE, col = c("#E69F00", "#56B4E9", "#08306B"), border = NA,
-            names.arg = if (element == "C") rev(label) else rep("", 5), xlim = c(0, max(colSums(h)) * 1.05),
-            xlab = if (element == "C") "Soil C (kg m-2)" else "Soil Hg (mg m-2)", space = 0.35)
-    title(if (element == "C") "Carbon" else "Mercury", adj = 0)
-  }
-  par(fig = c(0, 1, 0, 1), oma = c(0, 0, 0, 0), mar = c(0, 0, 0, 0), new = TRUE)
-  plot.new()
-  legend("bottom", c("Active", "Slow", "Passive"), fill = c("#E69F00", "#56B4E9", "#08306B"), border = NA,
-         bty = "n", horiz = TRUE)
-  dev.off()
-  cat("Results written in", out_dir, "\n")
-}
-
-
-if (mode == "run" && soil_structure == "11_layers") {
-  open_png <- function(name, width, height) png(paste0(out_dir, name), width = width, height = height, units = "in", res = 200)
-  blue <- "#0072B2"; orange <- "#D55E00"
-
-  # --- 5.6 Soil Hg and C by grid cell, 11 layers and 1 layer against ORCHIDEE-Hg ---------------------
-  open_png("fig1_stocks_by_cell.png", 7.6, 4.3)
-  par(mfrow = c(1, 2), mar = c(4.2, 4.2, 2, 1), oma = c(1.6, 0, 0, 0))
-  s <- stocks[stocks$period == "2010-2019", ]
-  eleven <- s[s$run == "11 layers, default", ]
-  one <- s[s$run == leaching4, ]
-  for (x in c("Hg", "C")) {
-    a <- paste0(x, "_soil"); b <- paste0(a, "_orchidee")
-    unit <- if (x == "Hg") "(mg m-2)" else "(kg m-2)"
-    limits <- range(eleven[c(a, b)], one[c(a, b)]) / 1000
-    plot(limits, limits, type = "n", log = "xy", xlab = paste("ORCHIDEE-Hg", unit), ylab = paste("CENTURY-Hg", unit))
-    abline(0, 1); abline(log10(2), 1, lty = 3); abline(-log10(2), 1, lty = 3)
-    points(one[[b]] / 1000, one[[a]] / 1000, col = orange)
-    points(eleven[[b]] / 1000, eleven[[a]] / 1000, pch = 16, col = blue)
-    title(if (x == "Hg") "Soil Hg, 0-18.6 cm" else "Soil C, 0-18.6 cm", adj = 0)
-  }
-  par(fig = c(0, 1, 0, 1), oma = c(0, 0, 0, 0), mar = c(0, 0, 0, 0), new = TRUE)
-  plot.new()
-  legend("bottom", c("11 layers", "1 layer, leaching 4", "1:1", "factor 2"), pch = c(16, 1, NA, NA), lty = c(NA, NA, 1, 3),
-         col = c(blue, orange, "black", "black"), bty = "n", ncol = 4, cex = 0.8, text.width = c(0.12, 0.22, 0.07, 0.1))
-  dev.off()
-
-  # --- 5.7 Mean stock of each layer ------------------------------------------------------------------------
-  layer_mean <- function(x) {
-    x <- x[x$period == "2010-2019", ]
-    cbind("Soil Hg (mg m-2)" = tapply(x$Hg_active + x$Hg_slow + x$Hg_passive, x$layer, mean) / 1000,
-          "DOHg (ug m-2)" = tapply(x$DOHg, x$layer, mean),
-          "Soil C (kg m-2)" = tapply(x$C_active + x$C_slow + x$C_passive, x$layer, mean) / 1000,
-          "DOC, free and adsorbed (gC m-2)" = tapply(x$DOC_free + x$DOC_adsorbed, x$layer, mean))
-  }
-  model  <- layer_mean(profile[profile$run == "11 layers, default", ])
-  orchid <- layer_mean(profiles)
-  open_png("fig2_stocks_by_layer.png", 7.6, 6)
-  par(mfrow = c(2, 2), mar = c(4, 4.6, 1, 1), oma = c(1.6, 0, 0, 0))
-  limits_mm <- c(0, cumsum(thickness)) * 100
-  for (x in colnames(model)) {
-    plot(orchid[, x], 1:11, type = "b", xlim = c(0, max(model[, x], orchid[, x])), ylim = c(11, 1), yaxt = "n", ylab = "", xlab = x)
-    lines(model[, x], 1:11, type = "b", pch = 16, col = blue)
-    axis(2, 1:11, sprintf("%.3g", limits_mm[-1]), las = 1, cex.axis = 0.8)
-    mtext("Bottom of the layer (cm)", 2, 3.3, cex = 0.7)
-  }
-  par(fig = c(0, 1, 0, 1), oma = c(0, 0, 0, 0), mar = c(0, 0, 0, 0), new = TRUE)
-  plot.new()
-  legend("bottom", c("ORCHIDEE-Hg", "CENTURY-Hg, 11 layers"), pch = c(1, 16), lty = 1, col = c("black", blue), bty = "n", horiz = TRUE, cex = 0.85)
-  dev.off()
-
-  # --- 5.8 Soil Hg and C since 1901, mean of the cells --------------------------------------------------------
-  open_png("fig3_time.png", 7.6, 3.6)
-  par(mfrow = c(1, 2), mar = c(4, 4.2, 2, 1))
-  now <- annual[annual$run == "11 layers, default", ]
-  for (x in c("Hg", "C")) {
-    columns <- grep(paste0("^", x, "_(actif|lent|passif)"), names(reference))
-    orc <- tapply(rowSums(reference[columns]), reference$annee, mean) / 1000
-    cen <- tapply(now[[paste0(x, "_soil_0_18cm")]], now$year, mean) / 1000
-    plot(years, orc, type = "l", lwd = 2, ylim = c(0, max(orc, cen) * 1.1), xlab = "Year", ylab = if (x == "Hg") "Soil Hg (mg m-2)" else "Soil C (kg m-2)")
-    lines(years, cen, lwd = 2, col = blue, lty = 2)
-    title(paste0("Soil ", x, ", 0-18.6 cm"), adj = 0)
-    legend("bottomright", c("ORCHIDEE-Hg", "CENTURY-Hg, 11 layers"), lwd = 2, lty = 1:2, col = c("black", blue), bty = "n", cex = 0.8)
-  }
-  dev.off()
   cat("Results written in", out_dir, "\n")
 }

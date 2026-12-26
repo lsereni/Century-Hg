@@ -1,4 +1,4 @@
-maille_lat,maille_lon,sites,pft_sites,argile,sable,densite_kg_m3,pH,poor_soils,classe_texture
+cell_lat,cell_lon,sites,pft_sites,clay,sand,bulk_density_kg_m3,pH,poor_soils,texture_class
 31,-83,GA09,4,0.12,0.625,1473.31,5.1146,0,1
 39,-85,IN21,6,0.18,0.43,1397.11,6.11486,0,2
 39,-87,IN22,6,0.18,0.43,1398.37,6.13473,0,2
